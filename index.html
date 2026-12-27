@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آزمون ریاضی سوم دبستان - ضرب</title>
+<style>
+*{box-sizing:border-box;max-width:100%}
+body{margin:0;background:#f7f5fc;color:#24203a;font:17px/1.9 Vazirmatn,Tahoma,sans-serif;overflow-wrap:anywhere}
+main{max-width:640px;margin:auto;padding:10px}
+.who{background:#5b2a86;color:#fff;text-align:center;padding:8px;border-radius:12px;font-weight:bold;margin:8px 0}
+h1{color:#5b2a86;font-size:22px;text-align:center;margin:10px 0}
+h3{margin:0;color:#5b2a86;font-size:17px}
+.card{background:#fff;border:1px solid #ddd3ee;border-radius:14px;padding:12px;margin:12px 0}
+.msg{border-right:5px solid #c62839;background:#fff0f1;padding:8px 10px;margin:8px 0;border-radius:8px}
+input[type=text],select{width:100%;min-height:48px;font:inherit;padding:4px 10px;border:2px solid #b9a9d6;border-radius:10px;background:#fff;color:#24203a;margin:4px 0 8px}
+button{width:100%;min-height:52px;font:bold 18px Tahoma;background:#177245;color:#fff;border:0;border-radius:12px;margin:8px 0}
+#timer{position:sticky;top:0;z-index:5;background:#177245;color:#fff;text-align:center;font-weight:bold;padding:8px}
+#timer.warn{background:#c62839}
+.m{display:inline-block;white-space:nowrap;direction:ltr;unicode-bidi:isolate;overflow-wrap:normal}
+.f{display:block;text-align:center;overflow-x:auto;-webkit-overflow-scrolling:touch;background:#eef8f2;border-radius:10px;padding:8px;margin:8px 0;font-size:20px}
+.opt{display:flex;align-items:center;gap:10px;min-height:52px;border:2px solid #ddd3ee;border-radius:12px;padding:6px 10px;margin:7px 0}
+.opt input{width:22px;height:22px;flex:none;accent-color:#5b2a86}
+.opt span{flex:1;text-align:center}
+.row{border-top:1px dashed #b9a9d6;padding-top:6px;margin-top:8px}
+svg{display:block;margin:8px auto;width:100%;max-width:260px;height:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{border:1px solid #ddd3ee;padding:2px 4px;text-align:center}
+.err{color:#c62839;font-weight:bold}
+@media print{button,.noprint{display:none}body{background:#fff;font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div id="timer" hidden></div>
+<main id="app"></main>
+<script>
+"use strict";
+const KEY="zarb3_mahmoudian_v1", DUR=900;
+const WHO='<div class="who">طراح آزمون: سعیده محمودیان</div>';
+const app=document.getElementById("app"), timer=document.getElementById("timer");
+const fa=x=>String(x).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[d]).replace(/\./g,"٫");
+const M=t=>`<span class="m">${t}</span>`, F=t=>`<div class="f">${M(t)}</div>`;
+const iso=t=>"\u2066"+t+"\u2069";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const svg=(w,h,b,l)=>`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${l}">${b}</svg>`;
+
+let dots="";
+[[60,35],[180,35],[60,105],[180,105]].forEach(([x,y])=>{[[0,-14],[-15,12],[15,12]].forEach(([a,b])=>dots+=`<circle cx="${x+a}" cy="${y+b}" r="12" fill="#7b4bb3"/>`)});
+let dia="";
+[[0,2],[1,1],[1,2],[2,0],[2,1],[2,2]].forEach(([r,c])=>{[[r,c],[r,5-c],[5-r,c],[5-r,5-c]].forEach(([y,x])=>dia+=`<rect x="${x*30+30}" y="${y*30+5}" width="30" height="30" fill="#3fae72" stroke="#fff" stroke-width="2"/>`)});
+dia+='<path d="M120 0V190M25 95H215" stroke="#c62839" stroke-width="3"/>';
+let wall="";
+for(let r=0;r<6;r++)for(let c=0;c<6;c++)wall+=`<rect x="${c*36+(r%2)*14+5}" y="${r*20+5}" width="36" height="20" fill="#fde5d8" stroke="#8a3b25" stroke-width="2"/>`;
+
+/* k: mc = چهارگزینه‌ای ، dd = چندبخشی (منوی کشویی) */
+const Q=[
+{t:"نوشتن تساوی",l:"متوسط",k:"mc",x:"عددی را با ۱٬۰۰۰ جمع کردیم. حاصل ۱٬۳۵۰ شد.",p:"کدام تساوی این مسئله را درست نشان می‌دهد؟",o:["□ − ۱٬۰۰۰ = ۱٬۳۵۰","□ + ۱٬۰۰۰ = ۱٬۳۵۰","۱٬۰۰۰ − □ = ۱٬۳۵۰","۱٬۳۵۰ + ۱٬۰۰۰ = □"].map(M),a:1},
+{t:"حل مسئله با تساوی",l:"دشوار",k:"mc",x:"مریم ۱٬۱۰۰ برگه دارد. می‌خواهد ۹۹۰ برگه برایش بماند.",g:F("۱٬۱۰۰ − □ = ۹۹۰"),p:"او چند برگه باید بردارد؟",o:["۱۰","۹۰","۱۱۰","۲٬۰۹۰"].map(M),a:2},
+{t:"حل مسئله با تساوی",l:"متوسط",k:"dd",x:"عددی را با ۵ جمع می‌کنیم. سپس از حاصل، ۵ تا کم می‌کنیم.",p:"جای خالی را کامل کنید.",r:[["اگر عدد اول ۲۳۸ باشد، جواب آخر چند است؟",["۲۴۳","۲۳۳","۲۳۸","۲۴۸"],2],["برای هر عددی، جواب آخر چیست؟",["۵ تا بیشتر از عدد اول","همان عدد اول","۵ تا کمتر از عدد اول"],1]]},
+{t:"ضرب از روی شکل",l:"متوسط",k:"mc",x:"به دسته‌های دایره نگاه کنید.",g:svg(240,135,dots,"چهار دسته سه‌تایی دایره"),p:"کدام تساوی ضرب برای این شکل درست است؟",o:["۴ × ۳ = ۱۲","۳ × ۳ = ۹","۴ + ۳ = ۷","۴ × ۴ = ۱۶"].map(M),a:0},
+{t:"تقارن و ضرب",l:"دشوار",k:"mc",x:"دو خط قرمز، شکل را به ۴ قسمت مساوی تقسیم کرده‌اند.",g:svg(240,190,dia,"شکل متقارن از مربع‌ها با دو خط تقارن"),p:"کدام عبارت تعداد همه‌ی مربع‌ها را نشان می‌دهد؟",o:["۲ × ۶ = ۱۲","۴ × ۵ = ۲۰","۴ × ۹ = ۳۶","۴ × ۶ = ۲۴"].map(M),a:3},
+{t:"جمع تکراری و ضرب",l:"متوسط",k:"dd",x:"هر جمع را به ضرب مناسب وصل کنید.",p:"برای هر ردیف یک ضرب انتخاب کنید.",r:[["۳ + ۳ + ۳ + ۳",0],["۷ + ۷ + ۷ + ۷ + ۷",2],["۴ + ۴ + ۴",1]].map(([s,a])=>[F(s),["۴ × ۳","۳ × ۴","۵ × ۷","۷ × ۷"].map(iso),a])},
+{t:"مفهوم ضرب",l:"متوسط",k:"dd",x:"طاها بسته‌های شکلات درست کرد. همسایه ۳ بسته برداشت.",p:"درست یا نادرست بودن هر جمله را انتخاب کنید.",r:[["اگر هر بسته ۴ شکلات داشته باشد، همسایه ۱۲ شکلات برداشته است.",0],["اگر هر بسته ۵ شکلات داشته باشد، همسایه ۸ شکلات برداشته است.",1],["۳ بسته‌ی ۵تایی یعنی ۵ را سه بار با هم جمع کنیم.",0]].map(([s,a])=>[s,["درست","نادرست"],a])},
+{t:"جمع تکراری و ضرب",l:"دشوار",k:"dd",x:"حاصل ضرب‌ها را پیدا کنید و آن‌ها را از کوچک به بزرگ مرتب کنید.",p:"برای هر جایگاه یک عبارت انتخاب کنید.",r:[["۱) کوچک‌ترین",2],["۲) دومین عدد",0],["۳) سومین عدد",3],["۴) بزرگ‌ترین",1]].map(([s,a])=>[s,["۵ × ۴","۴ × ۶","۲ × ۹","۳ × ۷"].map(iso),a])},
+{t:"دسته‌های مساوی",l:"دشوار",k:"mc",x:"می‌خواهیم همه‌ی آجرهای دیوار را با ۴ رنگ رنگ کنیم. تعداد آجرهای هر رنگ باید مساوی باشد.",g:svg(240,130,wall,"دیوار با ۶ ردیف و در هر ردیف ۶ آجر"),p:"به هر رنگ چند آجر می‌رسد؟",o:["۶","۹","۸","۱۲"].map(M),a:1},
+{t:"مسئله‌ی چند برابر",l:"دشوار",k:"dd",x:"حسین ۶ مهره دارد. مهره‌های علی ۳ برابر مهره‌های حسین است.",p:"جاهای خالی را کامل کنید.",r:[["علی چند مهره دارد؟",["۹","۱۸","۱۲"],1],["علی و حسین روی هم چند مهره دارند؟",["۲۴","۱۸","۱۵"],0]]}
+];
+
+let S=null, tick=null, leaving=false, blurT=null;
+function db(val){return new Promise(res=>{try{
+ const q=indexedDB.open(KEY,1);
+ q.onupgradeneeded=()=>q.result.createObjectStore("s");
+ q.onerror=()=>res(null);
+ q.onsuccess=()=>{try{const st=q.result.transaction("s",val?"readwrite":"readonly").objectStore("s");
+  const r=val?st.put(val,"r"):st.get("r");r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null)}catch(e){res(null)}};
+ setTimeout(()=>res(null),2000)}catch(e){res(null)}})}
+const lsGet=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
+const ckGet=()=>{try{const c=document.cookie.split("; ").find(x=>x.startsWith(KEY+"="));return c?JSON.parse(decodeURIComponent(c.slice(KEY.length+1))):null}catch(e){return null}};
+function save(){
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ if(!S.e)return;
+ try{document.cookie=KEY+"="+encodeURIComponent(JSON.stringify(S))+";max-age=31536000;path=/;SameSite=Lax"}catch(e){}
+ db(S);
+}
+
+function login(){
+ app.innerHTML=WHO+`<h1>آزمون ریاضی پایه‌ی سوم<br>ضرب (صفحه‌های ۶۲ تا ۶۵)</h1>
+ <div class="card">۱۰ سؤال، ۱۵ دقیقه، ۲۰ نمره (هر سؤال ۲ نمره). فقط گزینه‌ها را انتخاب کنید.
+ <div class="msg">استفاده از کتاب درسی آزاد است، اما زمان محدود است؛ مراقب باش آن‌قدر غرق کتاب نشوی که زمان تمام شود! همچنین با این گوشی فقط یک بار می‌توانی آزمون را ثبت کنی.</div>
+ <div class="msg">ثبت آزمون روی همین مرورگر قفل می‌شود و معلم کارنامه‌های تکراری را از روی کد پیگیری تشخیص می‌دهد.</div>
+ <div class="msg">اگر از مرورگر خارج شوید و برنامه‌ی دیگری مثل ماشین‌حساب، هوش مصنوعی و غیره باز کنید، آزمون به اتمام می‌رسد! پس بسیار دقت کن!</div></div>
+ <div class="card">${["نام و نام خانوادگی","نام مدرسه","نام معلم","نام کلاس"].map((l,i)=>`<label>${l}<input type="text" id="n${i}" maxlength="30"></label>`).join("")}
+ <div class="err" id="err"></div><button id="go">شروع آزمون</button></div>`+WHO;
+ document.getElementById("go").onclick=()=>{
+  const n=[0,1,2,3].map(i=>document.getElementById("n"+i).value.trim());
+  if(n.some(v=>!v)){document.getElementById("err").textContent="لطفاً هر چهار کادر را پر کنید.";return}
+  S={n,s:Date.now(),a:Q.map(q=>q.k=="mc"?[null]:q.r.map(()=>null)),e:0,why:""};
+  save();exam();
+ };
+}
+
+function exam(){
+ app.innerHTML=WHO+Q.map((q,i)=>`<section class="card"><h3>سؤال ${fa(i+1)} (${q.l}، ۲ نمره)</h3><p>${q.x}</p>${q.g||""}<p><b>${q.p}</b></p>${
+  q.k=="mc"?q.o.map((o,j)=>`<label class="opt"><input type="radio" name="q${i}" data-q="${i}" data-r="0" value="${j}" ${S.a[i][0]===j?"checked":""}><span>${o}</span></label>`).join("")
+  :q.r.map((r,k)=>`<div class="row"><div>${r[0]}</div><select data-q="${i}" data-r="${k}" aria-label="پاسخ"><option value="">انتخاب کنید</option>${r[1].map((o,j)=>`<option value="${j}" ${S.a[i][k]===j?"selected":""}>${o}</option>`).join("")}</select></div>`).join("")
+ }</section>`).join("")+`<div id="ask"></div><button id="end">پایان و ثبت آزمون</button>`+WHO;
+ app.onchange=e=>{const d=e.target.dataset;if(!S.e&&d.q!==undefined){S.a[d.q][d.r]=e.target.value===""?null:+e.target.value;save();if(e.target.tagName=="SELECT")e.target.blur()}};
+ document.getElementById("end").onclick=()=>{
+  const left=S.a.filter(a=>a.includes(null)).length;
+  document.getElementById("ask").innerHTML=`<div class="msg">${left?fa(left)+" سؤال کامل نشده است. ":""}مطمئنی می‌خواهی آزمون را ثبت کنی؟<button id="yes">بله، ثبت شود</button></div>`;
+  document.getElementById("yes").onclick=()=>finish("ثبت توسط دانش‌آموز");
+ };
+ timer.hidden=false;clock();tick=setInterval(clock,500);
+}
+function clock(){
+ const left=Math.ceil(DUR-(Date.now()-S.s)/1000);
+ if(left<=0)return finish("پایان زمان",S.s+DUR*1000);
+ timer.textContent="زمان باقی‌مانده: "+fa(Math.floor(left/60)+":"+String(left%60).padStart(2,"0"));
+ timer.className=left<=60?"warn":"";
+}
+function finish(why,end){
+ if(!S||S.e)return;
+ S.e=Math.min(end||Date.now(),S.s+DUR*1000);S.why=why;
+ clearInterval(tick);save();report();scrollTo(0,0);
+}
+
+function report(){
+ timer.hidden=true;
+ const sc=Q.map((q,i)=>q.k=="mc"?(S.a[i][0]===q.a?2:0):2*q.r.filter((r,k)=>S.a[i][k]===r[2]).length/q.r.length);
+ const sum=Math.round(sc.reduce((a,b)=>a+b,0)*100)/100;
+ const top={};Q.forEach((q,i)=>{const t=top[q.t]||(top[q.t]=[0,0]);t[0]+=sc[i];t[1]+=2});
+ const list=ok=>Object.keys(top).filter(k=>(top[k][0]/top[k][1]>=.7)==ok).join("، ")||"ندارد";
+ const level=sum>=17?"خیلی خوب":sum>=14?"خوب":sum>=10?"قابل قبول":"نیاز به تلاش بیشتر";
+ let h=2166136261;for(const c of [S.n[0],S.n[1],S.n[2],S.s,sum].join("|"))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;
+ const code=fa(String(h%1e8).padStart(8,"0"));
+ const time=t=>new Date(t).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"});
+ const d=Math.round((S.e-S.s)/1000);
+ app.innerHTML=WHO+`<div class="card"><h1>کارنامه‌ی آزمون ضرب</h1>
+ <div>دانش‌آموز: <b>${esc(S.n[0])}</b></div><div>مدرسه: ${esc(S.n[1])}</div><div>معلم: ${esc(S.n[2])}</div><div>کلاس: ${esc(S.n[3])}</div>
+ <div>تاریخ: ${new Date(S.s).toLocaleDateString("fa-IR")}</div>
+ <div>شروع: ${time(S.s)} | پایان: ${time(S.e)}</div>
+ <div>زمان صرف‌شده: ${fa(Math.floor(d/60))} دقیقه و ${fa(d%60)} ثانیه</div>
+ <div>علت پایان: ${esc(S.why)}</div><div>کد پیگیری: <b>${code}</b></div>
+ <div class="f">نمره: ${fa(sum)} از ۲۰ (${fa(Math.round(sum*5))}٪)<br>${level}</div>
+ <table><tr><th>سؤال</th><th>مبحث</th><th>نمره از ۲</th></tr>${Q.map((q,i)=>`<tr><td>${fa(i+1)}</td><td>${q.t}</td><td>${fa(Math.round(sc[i]*100)/100)}</td></tr>`).join("")}</table>
+ <p><b>مباحث مسلط:</b> ${list(true)}<br><b>نیازمند مرور:</b> ${list(false)}</p></div>
+ <button id="pr">ذخیره یا چاپ کارنامه</button>
+ <p class="noprint">برای ارسال به معلم: دکمه‌ی روشن/خاموش و کم‌کردن صدا را هم‌زمان بزنید تا از کارنامه عکس (اسکرین‌شات) گرفته شود. اگر کارنامه در یک صفحه جا نشد، دو عکس بفرستید.</p>`+WHO;
+ document.getElementById("pr").onclick=()=>print();
+}
+
+/* خروج از مرورگر = پایان آزمون. تازه‌سازی صفحه و منوی کشویی خروج حساب نمی‌شوند. */
+const running=()=>S&&!S.e;
+addEventListener("beforeunload",()=>{leaving=true;setTimeout(()=>leaving=false,1500)});
+addEventListener("pagehide",()=>leaving=true);
+addEventListener("pageshow",()=>leaving=false);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&!leaving&&running())finish("خروج از صفحه‌ی آزمون")});
+addEventListener("blur",()=>{clearTimeout(blurT);blurT=setTimeout(()=>{
+ const el=document.activeElement;
+ if(running()&&!leaving&&!document.hasFocus()&&!(el&&el.tagName=="SELECT"))finish("خروج از صفحه‌ی آزمون")},1200)});
+addEventListener("focus",()=>clearTimeout(blurT));
+
+(async()=>{
+ const ls=lsGet(), found=[ls,ckGet(),await db()].find(x=>x&&x.e);
+ S=found||ls;
+ if(!S)return login();
+ if(S.e){save();return report()}
+ if(Date.now()-S.s>=DUR*1000)return finish("پایان زمان",S.s+DUR*1000);
+ exam();
+})();
+</script>
+</body>
+</html>
